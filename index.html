@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoPro MAX Studio (BLE + QR)</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f8fafc; --muted: #94a3b8; --accent: #009fdf; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); max-width: 1040px; margin: 0 auto; padding: 16px; }
+    nav { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .tab-btn { background: #0b1120; color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .ble-btn { background: #1d4ed8; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .ble-btn.connected { background: #059669; }
+    .grid { display: grid; grid-template-columns: 1fr 315px; gap: 16px; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    .qr { background: #fff; padding: 28px; border-radius: 8px; width: 210px; height: 210px; margin: 12px auto; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .qr canvas { width: 100%; height: 100%; image-rendering: pixelated; }
+    .drop { border: 2px dashed var(--border); background: var(--card); border-radius: 10px; padding: 28px; text-align: center; cursor: pointer; margin-bottom: 16px; }
+    .drop:hover { border-color: var(--accent); }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin: 10px 0 4px; }
+    input[type="text"], select { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 6px; border: 1px solid var(--border); background: #0b1120; color: var(--text); font-family: inherit; }
+    input.mono { color: #38bdf8; font-family: monospace; }
+    .btn { width: 100%; margin-top: 8px; padding: 9px; border: none; border-radius: 6px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: #0284c7; }
+    .btn-ble { background: #2563eb; }
+    .btn-ble:hover { background: #1d4ed8; }
+    .btn-rec { background: #dc2626; }
+    .btn-rec:hover { background: #b91c1c; }
+    .btn-sec { background: #334155; }
+    .btn-sm { width: auto; margin: 0; padding: 5px 10px; font-size: 0.78rem; }
+    .btn-icon { background: #0b1120; border: 1px solid var(--border); color: var(--muted); width: auto; padding: 3px 7px; margin: 0; font-size: 0.72rem; cursor: pointer; }
+    .btn-icon:hover { color: #fff; border-color: #fff; }
+    .btn-del { background: #991b1b; border: none; color: #fff; }
+    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .pill { background: #0b1120; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 0.75rem; cursor: pointer; font-weight: 600; }
+    .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .cat-tag { display: inline-block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; margin-right: 6px; vertical-align: middle; color: #fff; }
+    .preset-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-left-width: 6px; border-radius: 6px; margin-bottom: 8px; cursor: pointer; }
+    .preset-item.active { outline: 2px solid #fff; }
+    .item-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .note-box { background: #0b1120; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 0.8rem; color: #cbd5e1; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 6px; border-bottom: 1px solid var(--border); }
+    .badge { background: #009fdf22; color: #38bdf8; padding: 2px 5px; border-radius: 4px; font-family: monospace; }
+    .badge-ble { background: #2563eb33; color: #93c5fd; padding: 2px 5px; border-radius: 4px; font-size: 0.75rem; }
+    .hidden { display: none !important; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .lightbox { position: fixed; inset: 0; background: #ffffff; z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #0f172a; padding: 20px; text-align: center; }
+    .lightbox canvas { width: 320px; height: 320px; image-rendering: pixelated; }
+  </style>
+</head>
+<body>
+  <nav>
+    <div>
+      <strong>📷 Original GoPro MAX Studio</strong>
+      <div id="bleStatus" style="font-size:0.75rem;color:#94a3b8;margin-top:2px;">Bluetooth: Disconnected</div>
+    </div>
+    <div class="tabs">
+      <button class="ble-btn" id="bleConnectBtn" type="button">🔵 Connect Bluetooth</button>
+      <button class="tab-btn active" id="tabPresets" type="button">1. Preset Manager</button>
+      <button class="tab-btn" id="tabMeta" type="button">2. Metadata Extractor</button>
+    </div>
+  </nav>
+
+  <div id="pagePresets" class="grid">
+    <div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+          <h3 style="margin:0;">Preset Library (<span id="presetCount">0</span>)</h3>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <select id="sortSelect" style="width:auto;padding:4px 8px;font-size:0.78rem;">
+              <option value="custom">Sort: Custom Order</option>
+              <option value="type">Sort: By Type</option>
+              <option value="name">Sort: A – Z</option>
+            </select>
+            <button class="btn btn-sec btn-sm" id="exportBtn" type="button">Export JSON</button>
+            <button class="btn btn-sec btn-sm" id="importBtn" type="button">Import JSON</button>
+            <input type="file" id="importFile" accept=".json" hidden />
+            <button class="btn btn-sec btn-sm" id="resetLibBtn" type="button">Reset</button>
+          </div>
+        </div>
+        <div class="filter-bar" id="filterBar"></div>
+        <div id="presetList" style="max-height:430px;overflow-y:auto;padding-right:4px;"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Create New Shot Preset (Full BLE + QR)</h3>
+        <div class="row2">
+          <div><label>Preset Name</label><input type="text" id="pName" placeholder="e.g., 5.6K 30fps Sunny Flat" /></div>
+          <div><label>Category / Type</label><select id="pCat"><option value="Scenes / Lighting">Scenes / Lighting</option><option value="360 Video">360 Video</option><option value="HERO Mode">HERO Mode</option><option value="TimeWarp">TimeWarp</option><option value="TimeLapse">TimeLapse</option><option value="Photo">Photo</option><option value="Triggers">Triggers</option></select></div>
+        </div>
+        <div class="row2">
+          <div><label>Camera Mode (BLE + QR)</label><select id="pMode"><option value="mV">360 / HERO Video (mV)</option><option value="mTW">360 TimeWarp (mTW)</option><option value="mT">360 TimeLapse Video (mT)</option><option value="mP">360 Photo (mP)</option></select></div>
+          <div><label>Resolution & FPS (QR)</label><select id="pRes"><option value="r5p30">5.6K 30fps (NTSC)</option><option value="r5p25">5.6K 25fps (PAL)</option><option value="r5p24">5.6K 24fps</option><option value="r3p60">3K 60fps</option><option value="r3p50">3K 50fps</option><option value="r14p60">HERO 1440p 60fps</option><option value="r10p60">HERO 1080p 60fps</option><option value="r5">5.6K (TimeWarp/Lapse)</option><option value="">None (Photo Mode)</option></select></div>
+        </div>
+        <div class="row2">
+          <div><label>Color Profile (BLE)</label><select id="pColor"><option value="flat">Flat</option><option value="gopro">GoPro Color</option></select></div>
+          <div><label>White Balance (BLE)</label><select id="pWb"><option value="auto">Auto</option><option value="3000k">3000K</option><option value="4000k">4000K</option><option value="5500k">5500K</option><option value="6500k">6500K</option><option value="native">Native</option></select></div>
+        </div>
+        <div class="row2">
+          <div><label>EV Compensation (BLE)</label><select id="pEv"><option value="0">0.0</option><option value="-0.5">-0.5</option><option value="-1.0">-1.0</option><option value="-1.5">-1.5</option><option value="-2.0">-2.0</option><option value="0.5">+0.5</option><option value="1.0">+1.0</option></select></div>
+          <div><label>Sharpness (BLE)</label><select id="pSharp"><option value="low">Low</option><option value="med">Medium</option><option value="high">High</option></select></div>
+        </div>
+        <div class="row2">
+          <div><label>ISO Min (BLE)</label><select id="pIsoMin"><option value="100">100</option><option value="200">200</option><option value="400">400</option><option value="800">800</option></select></div>
+          <div><label>ISO Max (BLE)</label><select id="pIsoMax"><option value="400">400</option><option value="800">800</option><option value="1600">1600</option><option value="3200">3200</option><option value="100">100 (Locked)</option></select></div>
+        </div>
+        <div class="row2">
+          <div><label>TimeWarp / Lapse Speed (QR)</label><select id="pRate"><option value="">None (Standard Video)</option><option value="p2">2x / 0.5s (p2)</option><option value="p1">5x / 1.0s (p1)</option><option value="p.2">10x / 2.0s (p.2)</option><option value="p.5">15x / 5.0s (p.5)</option><option value="p.10">30x / 10s (p.10)</option><option value="p.30">30s Interval (p.30)</option></select></div>
+          <div><label>Bitrate & Triggers (QR)</label><select id="pLabs"><option value="*BITR=100">100 Mbps (*BITR=100)</option><option value="*BITR=100*64BT=1">100 Mbps + 12GB Chapters</option><option value="*BITR=80">80 Mbps (*BITR=80)</option><option value="*BITR=80!M">80 Mbps + Motion Trigger (!M)</option><option value="*BITR=80!G!R">80 Mbps + IMU Loop (!G!R)</option><option value="*BITR=80!U!R">80 Mbps + USB Loop (!U!R)</option><option value="">Default (60 Mbps)</option></select></div>
+        </div>
+        <button class="btn" id="saveFormPresetBtn" type="button">💾 Save Preset to Library</button>
+      </div>
+    </div>
+
+    <div class="card" style="height:fit-content;">
+      <h3 style="margin-top:0;">Send to GoPro MAX</h3>
+      <button class="btn btn-ble" id="sendBlePresetBtn" type="button" style="margin-top:0;">📡 Send Mode & Protune via BLE</button>
+      <div class="row2" style="margin-top:6px;">
+        <button class="btn btn-rec" id="bleRecBtn" type="button" style="margin-top:0;">⏺ Record</button>
+        <button class="btn btn-sec" id="bleStopBtn" type="button" style="margin-top:0;">⏹ Stop</button>
+      </div>
+      <div id="bleLogPreset" style="font-size:0.76rem;color:#38bdf8;margin:8px 0;min-height:16px;"></div>
+      <div class="qr" id="qrPreset" title="Click for Full-Screen White Scan"></div>
+      <div class="note-box" id="presetNoteBox"></div>
+      <label>Labs 1.0 QR Command (Res/FPS/Bitrate/Triggers):</label>
+      <input type="text" id="cmdPreset" class="mono" />
+      <button class="btn" id="whitePresetBtn" type="button">⬜ Full-Screen White Scan</button>
+      <button class="btn btn-sec" id="dlPresetBtn" type="button">Download QR PNG</button>
+    </div>
+  </div>
+
+  <div id="pageMeta" class="hidden">
+    <div class="drop" id="drop">Click or drop an original <code>.360</code> or <code>.mp4</code> file here<input type="file" id="file" accept=".360,.mp4,.mov" hidden /><div id="status" style="color:#fbbf24;margin-top:8px;font-size:0.85rem;"></div></div>
+    <div class="grid hidden" id="metaResults">
+      <div class="card">
+        <h3 style="margin-top:0;">Extracted Camera Settings</h3>
+        <table><thead><tr><th>Setting</th><th>Tag</th><th>Value</th><th>Channel</th></tr></thead><tbody id="mapped"></tbody></table>
+        <h3 style="margin-top:20px;">Raw GPMF Header Tags</h3>
+        <table><thead><tr><th>Tag</th><th>Value</th></tr></thead><tbody id="raw"></tbody></table>
+      </div>
+      <div class="card" style="height:fit-content;">
+        <h3 style="margin-top:0;">Send Extracted Settings</h3>
+        <button class="btn btn-ble" id="sendBleMetaBtn" type="button" style="margin-top:0;margin-bottom:10px;">📡 Send Mode & Protune via BLE</button>
+        <div id="bleLogMeta" style="font-size:0.76rem;color:#38bdf8;margin-bottom:8px;min-height:16px;"></div>
+        <div class="qr" id="qrMeta" title="Click for Full-Screen White Scan"></div>
+        <div class="note-box" id="metaNoteBox"></div>
+        <label>Labs 1.0 QR Command:</label>
+        <input type="text" id="cmdMeta" class="mono" />
+        <button class="btn" id="whiteMetaBtn" type="button">⬜ Full-Screen White Scan</button>
+        <label>Save to Preset Library As:</label>
+        <input type="text" id="metaPresetName" placeholder="Preset Name" />
+        <button class="btn" id="addMetaToPresetsBtn" type="button">➕ Add to Preset Library</button>
+        <button class="btn btn-sec" id="dlMetaBtn" type="button">Download QR PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="lightbox" class="lightbox hidden">
+    <h2 id="lbTitle" style="margin:0 0 12px;">Scan with GoPro MAX</h2>
+    <div id="lbCanvasBox" style="padding:24px;background:#fff;"></div>
+    <div id="lbCmd" style="font-family:monospace;font-size:1.1rem;margin:12px 0;font-weight:700;"></div>
+    <div id="lbNote" style="color:#475569;margin-bottom:18px;max-width:440px;"></div>
+    <button class="btn" id="closeLbBtn" type="button" style="width:200px;">Close White Screen</button>
+  </div>
+  <script>
+    const QR = (() => {
+      const EXP = new Uint8Array(256), LOG = new Uint8Array(256);
+      for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x = (x << 1) ^ (x & 128 ? 0x11d : 0); }
+      const mul = (a, b) => (a && b) ? EXP[(LOG[a] + LOG[b]) % 255] : 0;
+      const poly = deg => {
+        let p = new Array(1).fill(1);
+        for (let i = 0; i < deg; i++) {
+          const n = new Array(p.length + 1).fill(0);
+          for (let j = 0; j < p.length; j++) { n[j] ^= p[j]; n[j + 1] ^= mul(p[j], EXP[i]); }
+          p = n;
+        }
+        return p;
+      };
+      const CAPS = [
+        { ver: 1, sz: 21, cap: 19, ecc: 7, align: new Array() },
+        { ver: 2, sz: 25, cap: 34, ecc: 10, align: Array.of(6, 18) },
+        { ver: 3, sz: 29, cap: 55, ecc: 15, align: Array.of(6, 22) },
+        { ver: 4, sz: 33, cap: 80, ecc: 20, align: Array.of(6, 26) },
+        { ver: 5, sz: 37, cap: 108, ecc: 26, align: Array.of(6, 30) },
+        { ver: 6, sz: 41, cap: 136, ecc: 18, align: Array.of(6, 34) }
+      ];
+      return function(text) {
+        const bytes = new TextEncoder().encode(text);
+        const cfg = CAPS.find(c => bytes.length + 2 <= c.cap);
+        if (!cfg) return null;
+        const { ver, sz, cap: dataCap, ecc: eccLen, align } = cfg;
+        const bits = Array.of(0, 1, 0, 0);
+        for (let i = 7; i >= 0; i--) bits.push((bytes.length >> i) & 1);
+        bytes.forEach(b => { for (let i = 7; i >= 0; i--) bits.push((b >> i) & 1); });
+        for (let i = 0; i < 4 && bits.length < dataCap * 8; i++) bits.push(0);
+        while (bits.length % 8) bits.push(0);
+        const cw = new Array();
+        for (let i = 0; i < bits.length; i += 8) cw.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+        for (let i = 0; cw.length < dataCap; i++) cw.push(i % 2 ? 0x11 : 0xec);
+
+        const blocks = ver === 6 ? Array.of(cw.slice(0, 68), cw.slice(68)) : Array.of(cw);
+        const gen = poly(eccLen);
+        const eccBlocks = blocks.map(blk => {
+          const rem = [...blk, ...new Array(eccLen).fill(0)];
+          for (let i = 0; i < blk.length; i++) {
+            const f = rem[i];
+            if (f) for (let j = 0; j < gen.length; j++) rem[i + j] ^= mul(gen[j], f);
+          }
+          return rem.slice(blk.length);
+        });
+
+        const stream = new Array();
+        const maxD = Math.max(...blocks.map(b => b.length));
+        for (let i = 0; i < maxD; i++) blocks.forEach(b => { if (i < b.length) stream.push(b[i]); });
+        for (let i = 0; i < eccLen; i++) eccBlocks.forEach(e => stream.push(e[i]));
+        const bitStream = new Array();
+        stream.forEach(b => { for (let i = 7; i >= 0; i--) bitStream.push((b >> i) & 1); });
+
+        const m = Array.from({ length: sz }, () => new Int8Array(sz).fill(-1));
+        const res = Array.from({ length: sz }, () => new Uint8Array(sz));
+        const set = (r, c, v, lock = 1) => { if (r >= 0 && r < sz && c >= 0 && c < sz) { m[r][c] = v; if (lock) res[r][c] = 1; } };
+        const finder = (r, c) => {
+          for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
+            const on = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6 && (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+            set(r + dr, c + dc, on ? 1 : 0);
+          }
+        };
+        finder(0, 0); finder(0, sz - 7); finder(sz - 7, 0);
+        for (let i = 8; i < sz - 8; i++) { set(6, i, i % 2 === 0 ? 1 : 0); set(i, 6, i % 2 === 0 ? 1 : 0); }
+        align.forEach(r => align.forEach(c => {
+          if (res[r][c]) return;
+          for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++)
+            set(r + dr, c + dc, (Math.abs(dr) === 2 || Math.abs(dc) === 2 || (!dr && !dc)) ? 1 : 0);
+        }));
+        const eight = 8;
+        for (let i = 0; i < 9; i++) { if (!res[eight][i]) set(eight, i, 0); if (!res[i][eight]) set(i, eight, 0); }
+        for (let i = 0; i < 8; i++) { set(eight, sz - 1 - i, 0); set(sz - 1 - i, eight, 0); }
+        set(sz - 8, eight, 1);
+
+        let bi = 0, up = true;
+        for (let c = sz - 1; c > 0; c -= 2) {
+          if (c === 6) c--;
+          for (let i = 0; i < sz; i++) {
+            const r = up ? sz - 1 - i : i;
+            for (let dc = 0; dc < 2; dc++) {
+              if (!res[r][c - dc]) {
+                const bit = bi < bitStream.length ? bitStream[bi++] : 0;
+                m[r][c - dc] = bit ^ ((r + c - dc) % 2 === 0 ? 1 : 0);
+              }
+            }
+          }
+          up = !up;
+        }
+        const fmt = 0x77c4;
+        for (let i = 0; i < 15; i++) {
+          const b = (fmt >> i) & 1;
+          if (i < 6) m[i][eight] = b; else if (i < 8) m[i + 1][eight] = b; else m[sz - 15 + i][eight] = b;
+          if (i < 8) m[eight][sz - 1 - i] = b; else if (i < 9) m[eight][15 - i] = b; else m[eight][14 - i] = b;
+        }
+        return m;
+      };
+    })();
+    const $ = id => document.getElementById(id);
+    const GP_SVC = '0000fea6-0000-1000-8000-00805f9b34fb';
+    const GP_WIFI_SSID = 'b5f90002-aa8d-11e3-9046-0002a5d5c51b';
+    const GP_CMD_REQ = 'b5f90072-aa8d-11e3-9046-0002a5d5c51b';
+    const GP_CMD_RSP = 'b5f90073-aa8d-11e3-9046-0002a5d5c51b';
+    const GP_SET_REQ = 'b5f90074-aa8d-11e3-9046-0002a5d5c51b';
+    const GP_SET_RSP = 'b5f90075-aa8d-11e3-9046-0002a5d5c51b';
+    const GP_QRY_REQ = 'b5f90076-aa8d-11e3-9046-0002a5d5c51b';
+    const GP_QRY_RSP = 'b5f90077-aa8d-11e3-9046-0002a5d5c51b';
+
+    let bleDevice = null, bleCmdChar = null, bleSetChar = null, bleQryChar = null, keepAliveTimer = null;
+    let camPresetIds = JSON.parse(localStorage.getItem('gopro_max_preset_ids') || '{}');
+    let rxBuf = new Array(), rxExpected = 0;
+
+    const BLE_MAP = {
+      color: { gopro: 0, flat: 1 },
+      sharp: { high: 0, med: 1, low: 2 },
+      wb: { auto: 0, '3000k': 1, '4000k': 5, '4800k': 6, '5500k': 2, '6000k': 7, '6500k': 3, native: 4 },
+      ev: { '2.0': 0, '1.5': 1, '1.0': 2, '0.5': 3, '0': 4, '0.0': 4, '-0.5': 5, '-1.0': 6, '-1.5': 7, '-2.0': 8 },
+      isoMax: { '6400': 0, '3200': 3, '1600': 1, '800': 4, '400': 2, '200': 7, '100': 8 },
+      isoMin: { '6400': 0, '3200': 3, '1600': 1, '800': 4, '400': 2, '200': 7, '100': 8 }
+    };
+
+    function parsePresetBytes(bytes) {
+      const found = {};
+      for (let i = 0; i + 5 < bytes.length; i++) {
+        if (bytes[i] === 0x08) {
+          let val = 0, shift = 0, p = i + 1;
+          while (p < bytes.length && (bytes[p] & 0x80)) { val |= (bytes[p++] & 0x7f) << shift; shift += 7; }
+          if (p < bytes.length) val |= (bytes[p++] & 0x7f) << shift;
+          if (val > 0 && val < 0x10000000) {
+            const win = new TextDecoder().decode(new Uint8Array(bytes.slice(i, Math.min(bytes.length, i + 45)))).toLowerCase();
+            if (win.includes('timewarp') && !found.mTW) found.mTW = val;
+            else if (win.includes('timelapse') || win.includes('time lapse')) { if (!found.mT) found.mT = val; }
+            else if (win.includes('photo') && !found.mP) found.mP = val;
+            else if ((win.includes('hero') || win.includes('1440') || win.includes('1080')) && !found.hero) found.hero = val;
+            else if (win.includes('360') || win.includes('video')) { if (!found.mV) found.mV = val; }
+          }
+        }
+      }
+      if (Object.keys(found).length > 0) {
+        camPresetIds = { ...camPresetIds, ...found };
+        localStorage.setItem('gopro_max_preset_ids', JSON.stringify(camPresetIds));
+        $('bleStatus').textContent = `Connected & Mapped MAX Presets (${Object.keys(camPresetIds).join(', ')})`;
+      }
+    }
+
+    function handleBleNotify(e) {
+      const u = new Uint8Array(e.target.value.buffer);
+      if (!u.length) return;
+      const hdr = u[0];
+      if ((hdr & 0x80) === 0) {
+        if ((hdr & 0x60) === 0x20 && u.length >= 2) {
+          rxExpected = ((hdr & 0x1f) << 8) | u[1];
+          rxBuf = Array.from(u.slice(2));
+        } else {
+          rxExpected = hdr & 0x1f;
+          rxBuf = Array.from(u.slice(1));
+        }
+      } else {
+        rxBuf.push(...Array.from(u.slice(1)));
+      }
+      if (rxExpected > 0 && rxBuf.length >= rxExpected) {
+        if (rxBuf[0] === 0xf2 || rxBuf[0] === 0x72) parsePresetBytes(rxBuf);
+        rxExpected = 0;
+        rxBuf = new Array();
+      }
+    }
+    $('bleConnectBtn').onclick = async () => {
+      if (!navigator.bluetooth) {
+        alert('Web Bluetooth is not supported in this browser. Use Edge/Chrome on PC or Bluefy on iPhone/iPad.');
+        return;
+      }
+      try {
+        $('bleStatus').textContent = 'Bluetooth: Scanning for GoPro MAX...';
+        bleDevice = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: 'GoPro' }, { services: [GP_SVC] }],
+          optionalServices: [GP_SVC]
+        });
+        bleDevice.ongattserverdisconnected = () => {
+          bleCmdChar = bleSetChar = bleQryChar = null;
+          if (keepAliveTimer) clearInterval(keepAliveTimer);
+          $('bleConnectBtn').classList.remove('connected');
+          $('bleConnectBtn').textContent = '🔵 Connect Bluetooth';
+          $('bleStatus').textContent = 'Bluetooth: Disconnected';
+        };
+        const server = await bleDevice.gatt.connect();
+        const svc = await server.getPrimaryService(GP_SVC);
+
+        try {
+          const ssidChar = await svc.getCharacteristic(GP_WIFI_SSID);
+          await ssidChar.readValue();
+        } catch (e) {}
+
+        for (const uuid of Array.of(GP_CMD_RSP, GP_SET_RSP, GP_QRY_RSP)) {
+          try {
+            const c = await svc.getCharacteristic(uuid);
+            await c.startNotifications();
+            if (uuid === GP_QRY_RSP) c.addEventListener('characteristicvaluechanged', handleBleNotify);
+          } catch (e) {}
+        }
+
+        bleCmdChar = await svc.getCharacteristic(GP_CMD_REQ);
+        bleSetChar = await svc.getCharacteristic(GP_SET_REQ);
+        try { bleQryChar = await svc.getCharacteristic(GP_QRY_REQ); } catch (e) {}
+
+        if (bleQryChar) {
+          const ping = new Uint8Array(Array.of(3, 0x5b, 0x01, 0x42));
+          await bleQryChar.writeValueWithoutResponse(ping).catch(() => {});
+          await bleQryChar.writeValueWithResponse(new Uint8Array(Array.of(1, 0x72))).catch(() => {});
+          keepAliveTimer = setInterval(() => {
+            if (bleQryChar) bleQryChar.writeValueWithoutResponse(ping).catch(() => {});
+          }, 2000);
+        }
+
+        $('bleConnectBtn').classList.add('connected');
+        $('bleConnectBtn').textContent = `🟢 ${bleDevice.name}`;
+        $('bleStatus').textContent = `Connected & Bonded with ${bleDevice.name}`;
+      } catch (err) {
+        $('bleStatus').textContent = `Bluetooth: ${err.message}`;
+      }
+    };
+
+    async function writeBleCommand(bytes) {
+      if (!bleCmdChar) return;
+      await bleCmdChar.writeValueWithResponse(new Uint8Array(bytes));
+      await new Promise(r => setTimeout(r, 300));
+    }
+
+    async function loadPresetById(id) {
+      if (!bleCmdChar || !id) return false;
+      const pkt = Array.of(6, 0x40, 4, (id >> 24) & 0xff, (id >> 16) & 0xff, (id >> 8) & 0xff, id & 0xff);
+      await writeBleCommand(pkt);
+      return true;
+    }
+
+    async function writeBleSetting(id, val) {
+      if (!bleSetChar || val === undefined) return;
+      const pkt = new Uint8Array(Array.of(3, id, 1, val));
+      await bleSetChar.writeValueWithResponse(pkt);
+      await new Promise(r => setTimeout(r, 120));
+    }
+
+    $('bleRecBtn').onclick = async () => {
+      if (!bleCmdChar) { $('bleLogPreset').textContent = 'Connect Bluetooth first.'; return; }
+      await writeBleCommand(Array.of(3, 1, 1, 1));
+      $('bleLogPreset').textContent = '⏺ Recording started!';
+    };
+
+    $('bleStopBtn').onclick = async () => {
+      if (!bleCmdChar) { $('bleLogPreset').textContent = 'Connect Bluetooth first.'; return; }
+      await writeBleCommand(Array.of(3, 1, 1, 0));
+      $('bleLogPreset').textContent = '⏹ Recording stopped.';
+    };
+
+    async function sendPresetOverBle(bleObj, cmdStr, logId) {
+      const log = $(logId);
+      if (!bleSetChar) {
+        log.textContent = 'Click "Connect Bluetooth" at the top first (or scan the QR code below).';
+        return;
+      }
+      try {
+        log.textContent = 'Loading MAX Preset & applying Protune...';
+        const c = cmdStr || '';
+        const isHeroLens = c.includes('r14') || c.includes('r10') || (bleObj && (bleObj.res === 'r14p60' || bleObj.res === 'r10p60'));
+
+        let loaded = false;
+        if (isHeroLens && camPresetIds.hero) loaded = await loadPresetById(camPresetIds.hero);
+        else if (c.startsWith('mTW') && camPresetIds.mTW) loaded = await loadPresetById(camPresetIds.mTW);
+        else if (c.startsWith('mT') && camPresetIds.mT) loaded = await loadPresetById(camPresetIds.mT);
+        else if (c.startsWith('mP') && camPresetIds.mP) loaded = await loadPresetById(camPresetIds.mP);
+        else if (c.startsWith('mV') && camPresetIds.mV) loaded = await loadPresetById(camPresetIds.mV);
+
+        if (!loaded) {
+          if (c.startsWith('mP')) {
+            await writeBleCommand(Array.of(4, 0x3e, 2, 0x03, 0xe9)).catch(() => {});
+            await writeBleCommand(Array.of(3, 2, 1, 1));
+          } else if (c.startsWith('mTW')) {
+            await writeBleCommand(Array.of(4, 0x3e, 2, 0x03, 0xea)).catch(() => {});
+            await writeBleCommand(Array.of(3, 2, 1, 2));
+            await writeBleCommand(Array.of(3, 3, 1, 1));
+          } else if (c.startsWith('mT')) {
+            await writeBleCommand(Array.of(4, 0x3e, 2, 0x03, 0xea)).catch(() => {});
+            await writeBleCommand(Array.of(3, 2, 1, 2));
+            await writeBleCommand(Array.of(3, 3, 1, 0));
+          } else if (c.startsWith('mV')) {
+            await writeBleCommand(Array.of(4, 0x3e, 2, 0x03, 0xe8)).catch(() => {});
+            await writeBleCommand(Array.of(3, 2, 1, 0));
+          }
+        }
+
+        if (bleObj) {
+          if (bleObj.color && BLE_MAP.color[bleObj.color] !== undefined) await writeBleSetting(116, BLE_MAP.color[bleObj.color]);
+          if (bleObj.wb && BLE_MAP.wb[bleObj.wb] !== undefined) await writeBleSetting(115, BLE_MAP.wb[bleObj.wb]);
+          if (bleObj.sharp && BLE_MAP.sharp[bleObj.sharp] !== undefined) await writeBleSetting(117, BLE_MAP.sharp[bleObj.sharp]);
+          if (bleObj.ev && BLE_MAP.ev[String(bleObj.ev)] !== undefined) await writeBleSetting(118, BLE_MAP.ev[String(bleObj.ev)]);
+          if (bleObj.isoMin && BLE_MAP.isoMin[String(bleObj.isoMin)] !== undefined) await writeBleSetting(102, BLE_MAP.isoMin[String(bleObj.isoMin)]);
+          if (bleObj.isoMax && BLE_MAP.isoMax[String(bleObj.isoMax)] !== undefined) await writeBleSetting(13, BLE_MAP.isoMax[String(bleObj.isoMax)]);
+        }
+        log.textContent = loaded
+          ? '✅ Loaded MAX Preset ID + Applied Protune!'
+          : '✅ Sent Preset Group + Protune (Use QR if 360/HERO lens differs)!';
+      } catch (err) {
+        log.textContent = `BLE Error: ${err.message}`;
+      }
+    }
+    const STORAGE_KEY = 'gopro_max_ble_qr_presets_v1';
+    const CAT_COLORS = {
+      'Scenes / Lighting': '#0d9488',
+      '360 Video': '#0284c7',
+      'HERO Mode': '#4f46e5',
+      'TimeWarp': '#9333ea',
+      'TimeLapse': '#db2777',
+      'Photo': '#d97706',
+      'Triggers': '#dc2626',
+      'Extracted': '#059669'
+    };
+
+    const DEFAULT_PRESETS = [
+      { cat: 'Scenes / Lighting', name: 'Sunny Day (GoPro Color)', cmd: 'mVr5p30*BITR=100', ble: { res: 'r5p30', color: 'gopro', sharp: 'low', wb: '5500k', ev: '-0.5', isoMin: '100', isoMax: '400' } },
+      { cat: 'Scenes / Lighting', name: 'Sunny Day (Flat)', cmd: 'mVr5p30*BITR=100', ble: { res: 'r5p30', color: 'flat', sharp: 'low', wb: '5500k', ev: '-0.5', isoMin: '100', isoMax: '400' } },
+      { cat: 'Scenes / Lighting', name: 'Cloudy Day (GoPro Color)', cmd: 'mVr5p30*BITR=100', ble: { res: 'r5p30', color: 'gopro', sharp: 'low', wb: '6500k', ev: '0', isoMin: '100', isoMax: '800' } },
+      { cat: 'Scenes / Lighting', name: 'Cloudy Day (Flat)', cmd: 'mVr5p30*BITR=100', ble: { res: 'r5p30', color: 'flat', sharp: 'low', wb: '6500k', ev: '0', isoMin: '100', isoMax: '800' } },
+      { cat: 'Scenes / Lighting', name: 'Night Time (GoPro Color)', cmd: 'mVr5p25*BITR=100', ble: { res: 'r5p25', color: 'gopro', sharp: 'low', wb: '4000k', ev: '0', isoMin: '200', isoMax: '3200' } },
+      { cat: 'Scenes / Lighting', name: 'Night Time (Flat)', cmd: 'mVr5p25*BITR=100', ble: { res: 'r5p25', color: 'flat', sharp: 'low', wb: '4000k', ev: '0', isoMin: '200', isoMax: '3200' } },
+      { cat: 'Scenes / Lighting', name: 'Indoor (GoPro Color)', cmd: 'mVr5p25*BITR=100', ble: { res: 'r5p25', color: 'gopro', sharp: 'low', wb: '4000k', ev: '0', isoMin: '100', isoMax: '1600' } },
+      { cat: 'Scenes / Lighting', name: 'Indoor (Flat)', cmd: 'mVr5p25*BITR=100', ble: { res: 'r5p25', color: 'flat', sharp: 'low', wb: '4000k', ev: '0', isoMin: '100', isoMax: '1600' } },
+      { cat: 'Scenes / Lighting', name: 'Church / Low-Light Warm (GoPro Color)', cmd: 'mVr5p25*BITR=100', ble: { res: 'r5p25', color: 'gopro', sharp: 'low', wb: '3000k', ev: '0.5', isoMin: '200', isoMax: '1600' } },
+      { cat: 'Scenes / Lighting', name: 'Church / Low-Light Warm (Flat)', cmd: 'mVr5p25*BITR=100', ble: { res: 'r5p25', color: 'flat', sharp: 'low', wb: '3000k', ev: '0.5', isoMin: '200', isoMax: '1600' } },
+      { cat: '360 Video', name: '5.6K 30fps Max Bitrate (NTSC)', cmd: 'mVr5p30*BITR=100', ble: { res: 'r5p30', color: 'flat', sharp: 'low', wb: 'auto', ev: '-0.5', isoMin: '100', isoMax: '1600' } },
+      { cat: '360 Video', name: '5.6K 25fps Max Bitrate (PAL)', cmd: 'mVr5p25*BITR=100', ble: { res: 'r5p25', color: 'flat', sharp: 'low', wb: 'auto', ev: '-0.5', isoMin: '100', isoMax: '1600' } },
+      { cat: '360 Video', name: '5.6K 24fps Film Rate (100Mbps)', cmd: 'mVr5p24*BITR=100', ble: { res: 'r5p24', color: 'flat', sharp: 'low', wb: '5500k', ev: '-0.5', isoMin: '100', isoMax: '400' } },
+      { cat: '360 Video', name: '3K 60fps Action Slow-Mo (NTSC)', cmd: 'mVr3p60*BITR=100', ble: { res: 'r3p60', color: 'gopro', sharp: 'med', wb: 'auto', ev: '0', isoMin: '100', isoMax: '1600' } },
+      { cat: '360 Video', name: '3K 50fps Action Slow-Mo (PAL)', cmd: 'mVr3p50*BITR=100', ble: { res: 'r3p50', color: 'gopro', sharp: 'med', wb: 'auto', ev: '0', isoMin: '100', isoMax: '1600' } },
+      { cat: 'HERO Mode', name: 'HERO Mode 1440p 60fps (Single Lens)', cmd: 'mVr14p60*BITR=80', ble: { res: 'r14p60', color: 'gopro', sharp: 'med', wb: 'auto', ev: '0', isoMin: '100', isoMax: '1600' } },
+      { cat: 'HERO Mode', name: 'HERO Mode 1080p 60fps (Single Lens)', cmd: 'mVr10p60*BITR=80', ble: { res: 'r10p60', color: 'gopro', sharp: 'med', wb: 'auto', ev: '0', isoMin: '100', isoMax: '1600' } },
+      { cat: 'TimeWarp', name: '360 TimeWarp 5x Walking (1s)', cmd: 'mTWr5p1*BITR=100', ble: { res: 'r5', color: 'gopro', sharp: 'low', wb: 'auto', ev: '-0.5', isoMin: '100', isoMax: '800' } },
+      { cat: 'TimeWarp', name: '360 TimeWarp 10x Walking (2s)', cmd: 'mTWr5p.2', ble: { res: 'r5', color: 'flat', sharp: 'low', wb: 'auto', ev: '-0.5', isoMin: '100', isoMax: '800' } },
+      { cat: 'TimeWarp', name: '360 TimeWarp 15x Driving / Cycling (5s)', cmd: 'mTWr5p.5', ble: { res: 'r5', color: 'gopro', sharp: 'med', wb: 'auto', ev: '0', isoMin: '100', isoMax: '800' } },
+      { cat: 'TimeWarp', name: '360 TimeWarp 30x Long Travel (10s)', cmd: 'mTWr5p.10', ble: { res: 'r5', color: 'gopro', sharp: 'med', wb: 'auto', ev: '0', isoMin: '100', isoMax: '800' } },
+      { cat: 'TimeLapse', name: '360 TimeLapse 5s Clouds / Sunset', cmd: 'mTr5p.5*BITR=100*64BT=1', ble: { res: 'r5', color: 'flat', sharp: 'low', wb: '5500k', ev: '-0.5', isoMin: '100', isoMax: '400' } },
+      { cat: 'TimeLapse', name: '360 TimeLapse 10s Interval', cmd: 'mTr5p.10', ble: { res: 'r5', color: 'flat', sharp: 'low', wb: 'auto', ev: '0', isoMin: '100', isoMax: '800' } },
+      { cat: 'TimeLapse', name: '360 Night / Star Lapse (30s)', cmd: 'mTr5p.30', ble: { res: 'r5', color: 'flat', sharp: 'low', wb: '4000k', ev: '0', isoMin: '100', isoMax: '800' } },
+      { cat: 'Photo', name: '360 Single Photo Mode', cmd: 'mP', ble: { color: 'flat', sharp: 'low', wb: 'auto', ev: '-0.5', isoMin: '100', isoMax: '400' } },
+      { cat: 'Triggers', name: 'Motion Detection Security Trigger', cmd: 'mVr5p30*BITR=80!M', ble: { res: 'r5p30', color: 'gopro', sharp: 'med', wb: 'auto', ev: '0', isoMin: '100', isoMax: '1600' } },
+      { cat: 'Triggers', name: 'IMU Movement / Vibration Auto-Record', cmd: 'mVr5p30*BITR=80!G!R', ble: { res: 'r5p30', color: 'gopro', sharp: 'med', wb: 'auto', ev: '0', isoMin: '100', isoMax: '1600' } },
+      { cat: 'Triggers', name: 'Dashcam / USB Power Auto-Record Loop', cmd: 'mVr5p30*BITR=80!U!R', ble: { res: 'r5p30', color: 'gopro', sharp: 'med', wb: 'auto', ev: '0', isoMin: '100', isoMax: '1600' } }
+    ];
+
+    function formatBleSummary(b) {
+      if (!b) return 'Standard Labs 1.0 QR';
+      return `BLE: ${b.color || 'flat'}, WB ${b.wb || 'auto'}, EV ${b.ev || '0'}, ISO ${b.isoMin || '100'}–${b.isoMax || '1600'}, Sharp ${b.sharp || 'low'}`;
+    }
+
+    let presets = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || [...DEFAULT_PRESETS];
+    let activePreset = presets.at(0);
+    let currentFilter = 'All';
+    let dragSrcIdx = null;
+
+    function switchTab(tab) {
+      const isPresets = tab === 'presets';
+      $('pagePresets').classList.toggle('hidden', !isPresets);
+      $('pageMeta').classList.toggle('hidden', isPresets);
+      $('tabPresets').classList.toggle('active', isPresets);
+      $('tabMeta').classList.toggle('active', !isPresets);
+    }
+    $('tabPresets').onclick = () => switchTab('presets');
+    $('tabMeta').onclick = () => switchTab('meta');
+
+    function renderQR(boxId, txt) {
+      const box = $(boxId);
+      box.innerHTML = '';
+      if (!txt) return null;
+      const mat = QR(txt);
+      if (!mat) { box.innerHTML = '<span style="color:#000;font-size:0.8rem;">Command too long</span>'; return null; }
+      const scale = 8, sz = mat.length;
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = sz * scale;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = '#000';
+      mat.forEach((row, r) => row.forEach((v, c) => {
+        if (v) ctx.fillRect(c * scale, r * scale, scale, scale);
+      }));
+      box.appendChild(cv);
+      return mat;
+    }
+
+    function openLightbox(title, txt, note) {
+      if (!txt) return;
+      $('lbTitle').textContent = title;
+      $('lbCmd').textContent = txt;
+      $('lbNote').textContent = note || '';
+      renderQR('lbCanvasBox', txt);
+      $('lightbox').classList.remove('hidden');
+    }
+    $('closeLbBtn').onclick = () => $('lightbox').classList.add('hidden');
+    $('whitePresetBtn').onclick = () => openLightbox(activePreset ? activePreset.name : 'GoPro MAX Preset', $('cmdPreset').value, $('presetNoteBox').textContent);
+    $('qrPreset').onclick = () => $('whitePresetBtn').click();
+    $('whiteMetaBtn').onclick = () => openLightbox($('metaPresetName').value || 'Extracted File Preset', $('cmdMeta').value, $('metaNoteBox').textContent);
+    $('qrMeta').onclick = () => $('whiteMetaBtn').click();
+
+    function downloadQR(txt, filename) {
+      const mat = QR(txt);
+      if (!mat) return;
+      const scale = 12, pad = 3, sz = mat.length + pad * 2;
+      const out = document.createElement('canvas');
+      out.width = out.height = sz * scale;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.fillStyle = '#000';
+      mat.forEach((row, r) => row.forEach((v, c) => {
+        if (v) ctx.fillRect((c + pad) * scale, (r + pad) * scale, scale, scale);
+      }));
+      const a = document.createElement('a');
+      a.download = `${filename}.png`;
+      a.href = out.toDataURL('image/png');
+      a.click();
+    }
+
+    function savePresets() { localStorage.setItem(STORAGE_KEY, JSON.stringify(presets)); renderPresetList(); }
+    function renderFilters() {
+      const cats = Array.of('All', ...new Set(presets.map(p => p.cat)));
+      if (!cats.includes(currentFilter)) currentFilter = 'All';
+      const bar = $('filterBar');
+      bar.innerHTML = '';
+      cats.forEach(c => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pill' + (currentFilter === c ? ' active' : '');
+        const cnt = c === 'All' ? presets.length : presets.filter(p => p.cat === c).length;
+        btn.textContent = `${c} (${cnt})`;
+        btn.onclick = () => { currentFilter = c; renderPresetList(); };
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderPresetList() {
+      renderFilters();
+      const sortMode = $('sortSelect').value;
+      let visible = presets.filter(p => currentFilter === 'All' || p.cat === currentFilter);
+      if (sortMode === 'name') visible = [...visible].sort((a, b) => a.name.localeCompare(b.name));
+      else if (sortMode === 'type') visible = [...visible].sort((a, b) => a.cat.localeCompare(b.cat) || a.name.localeCompare(b.name));
+
+      $('presetCount').textContent = visible.length;
+      const list = $('presetList');
+      list.innerHTML = '';
+
+      visible.forEach(p => {
+        const realIdx = presets.indexOf(p);
+        const col = CAT_COLORS[p.cat] || '#0891b2';
+        const isAct = activePreset === p;
+        const div = document.createElement('div');
+        div.className = 'preset-item' + (isAct ? ' active' : '');
+        div.draggable = true;
+        div.style.borderLeftColor = col;
+        div.style.background = isAct ? `${col}38` : `${col}18`;
+        div.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span title="Drag to reorder" style="cursor:grab;color:#94a3b8;font-size:1rem;user-select:none;">⋮⋮</span>
+            <div>
+              <div><span class="cat-tag" style="background:${col};">${p.cat}</span><strong>${p.name}</strong></div>
+              <div style="font-size:0.74rem;color:#cbd5e1;margin-top:2px;">${formatBleSummary(p.ble)}</div>
+            </div>
+          </div>
+          <div class="item-actions">
+            <button class="btn-icon" data-act="up" title="Move Up" type="button">▲</button>
+            <button class="btn-icon" data-act="dn" title="Move Down" type="button">▼</button>
+            <button class="btn-icon btn-del" data-act="del" title="Delete" type="button">✕</button>
+          </div>`;
+
+        div.ondragstart = e => { dragSrcIdx = realIdx; div.style.opacity = '0.45'; e.dataTransfer.effectAllowed = 'move'; };
+        div.ondragend = () => { div.style.opacity = '1'; div.style.borderTop = ''; };
+        div.ondragover = e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; div.style.borderTop = '2px solid #fff'; };
+        div.ondragleave = () => { div.style.borderTop = ''; };
+        div.ondrop = e => {
+          e.preventDefault();
+          div.style.borderTop = '';
+          if (dragSrcIdx === null || dragSrcIdx === realIdx) return;
+          const moved = presets.splice(dragSrcIdx, 1).at(0);
+          presets.splice(realIdx, 0, moved);
+          dragSrcIdx = null;
+          $('sortSelect').value = 'custom';
+          savePresets();
+        };
+
+        div.onclick = e => {
+          const act = e.target.dataset.act;
+          if (act === 'del') { presets.splice(realIdx, 1); if (activePreset === p) activePreset = presets.at(0); savePresets(); return; }
+          if (act === 'up' && realIdx > 0) { const tmp = presets.at(realIdx - 1); presets.splice(realIdx - 1, 2, p, tmp); $('sortSelect').value = 'custom'; savePresets(); return; }
+          if (act === 'dn' && realIdx < presets.length - 1) { const tmp = presets.at(realIdx + 1); presets.splice(realIdx, 2, tmp, p); $('sortSelect').value = 'custom'; savePresets(); return; }
+          activePreset = p;
+          renderPresetList();
+        };
+        list.appendChild(div);
+      });
+
+      if (activePreset) {
+        $('cmdPreset').value = activePreset.cmd;
+        $('presetNoteBox').textContent = formatBleSummary(activePreset.ble);
+        renderQR('qrPreset', activePreset.cmd);
+      }
+    }
+
+    $('sendBlePresetBtn').onclick = () => sendPresetOverBle(activePreset ? activePreset.ble : null, $('cmdPreset').value, 'bleLogPreset');
+    $('sortSelect').onchange = () => renderPresetList();
+    $('cmdPreset').oninput = () => renderQR('qrPreset', $('cmdPreset').value);
+    $('dlPresetBtn').onclick = () => downloadQR($('cmdPreset').value, 'gopro-preset-qr');
+    $('resetLibBtn').onclick = () => { presets = DEFAULT_PRESETS.map(p => ({ ...p })); activePreset = presets.at(0); currentFilter = 'All'; savePresets(); };
+
+    $('exportBtn').onclick = () => {
+      const blob = new Blob([JSON.stringify(presets, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.download = 'gopro-max-presets.json';
+      a.href = URL.createObjectURL(blob);
+      a.click();
+    };
+    $('importBtn').onclick = () => $('importFile').click();
+    $('importFile').onchange = async e => {
+      const f = e.target.files.item(0);
+      if (!f) return;
+      try {
+        const data = JSON.parse(await f.text());
+        if (Array.isArray(data)) { presets = data; activePreset = presets.at(0); savePresets(); }
+      } catch (err) { alert('Invalid JSON preset file.'); }
+    };
+
+    $('saveFormPresetBtn').onclick = () => {
+      const name = $('pName').value.trim() || 'Custom MAX Preset';
+      const cat = $('pCat').value;
+      const cmd = $('pMode').value + $('pRes').value + $('pRate').value + $('pLabs').value;
+      const ble = {
+        res: $('pRes').value,
+        color: $('pColor').value,
+        wb: $('pWb').value,
+        ev: $('pEv').value,
+        sharp: $('pSharp').value,
+        isoMin: $('pIsoMin').value,
+        isoMax: $('pIsoMax').value
+      };
+      const item = { cat, name, cmd, ble };
+      presets.unshift(item);
+      activePreset = item;
+      currentFilter = 'All';
+      $('pName').value = '';
+      savePresets();
+    };
+
+    renderPresetList();
+    let loadedFileName = 'extracted-qr', extractedBleObj = null;
+    $('drop').onclick = () => $('file').click();
+    $('drop').ondragover = e => e.preventDefault();
+    $('drop').ondrop = e => { e.preventDefault(); if (e.dataTransfer.files.item(0)) loadFile(e.dataTransfer.files.item(0)); };
+    $('file').onchange = e => { if (e.target.files.item(0)) loadFile(e.target.files.item(0)); };
+    $('cmdMeta').oninput = () => renderQR('qrMeta', $('cmdMeta').value);
+    $('dlMetaBtn').onclick = () => downloadQR($('cmdMeta').value, `${loadedFileName}-labs-qr`);
+    $('sendBleMetaBtn').onclick = () => sendPresetOverBle(extractedBleObj, $('cmdMeta').value, 'bleLogMeta');
+
+    $('addMetaToPresetsBtn').onclick = () => {
+      const cmd = $('cmdMeta').value.trim();
+      if (!cmd) return;
+      const name = $('metaPresetName').value.trim() || 'Extracted File Preset';
+      const item = { cat: 'Extracted', name, cmd, ble: extractedBleObj };
+      presets.unshift(item);
+      activePreset = item;
+      currentFilter = 'All';
+      savePresets();
+      switchTab('presets');
+    };
+
+    async function atom(file, s, e, name) {
+      for (let p = s; p + 8 <= e;) {
+        const v = new DataView(await file.slice(p, p + 16).arrayBuffer());
+        let sz = v.getUint32(0), h = 8;
+        const t = String.fromCharCode(v.getUint8(4), v.getUint8(5), v.getUint8(6), v.getUint8(7));
+        if (sz === 1) { sz = Number(v.getBigUint64(8)); h = 16; } else if (sz === 0) sz = e - p;
+        if (t === name) return { off: p + h, sz: sz - h };
+        if (sz < 8) break;
+        p += sz;
+      }
+    }
+
+    async function getTrackInfo(file, moov) {
+      const trak = await atom(file, moov.off, moov.off + moov.sz, 'trak');
+      if (!trak) return {};
+      const tkhd = await atom(file, trak.off, trak.off + trak.sz, 'tkhd');
+      let res = null, fps = 0;
+      if (tkhd) {
+        const v = new DataView(await file.slice(tkhd.off, tkhd.off + tkhd.sz).arrayBuffer());
+        const wOff = v.getUint8(0) === 1 ? 88 : 76;
+        if (wOff + 8 <= v.byteLength) {
+          const w = v.getUint32(wOff) >> 16, h = v.getUint32(wOff + 4) >> 16;
+          if (w > 0 && h > 0) res = Array.of(w, h);
+        }
+      }
+      const mdia = await atom(file, trak.off, trak.off + trak.sz, 'mdia');
+      const mdhd = mdia && await atom(file, mdia.off, mdia.off + mdia.sz, 'mdhd');
+      const minf = mdia && await atom(file, mdia.off, mdia.off + mdia.sz, 'minf');
+      const stbl = minf && await atom(file, minf.off, minf.off + minf.sz, 'stbl');
+      const stts = stbl && await atom(file, stbl.off, stbl.off + stbl.sz, 'stts');
+      if (mdhd && stts) {
+        const mv = new DataView(await file.slice(mdhd.off, mdhd.off + 24).arrayBuffer());
+        const ts = mv.getUint32(mv.getUint8(0) === 1 ? 20 : 12);
+        const sv = new DataView(await file.slice(stts.off, stts.off + 16).arrayBuffer());
+        const delta = sv.getUint32(12);
+        if (ts > 0 && delta > 0) fps = Math.round(ts / delta);
+      }
+      return { res, fps };
+    }
+
+    async function loadFile(file) {
+      loadedFileName = file.name.replace(/\.[^.]+$/, '');
+      $('metaPresetName').value = `From ${loadedFileName}`;
+      $('status').textContent = `Reading ${file.name}...`;
+      const m = await atom(file, 0, file.size, 'moov');
+      const u = m && await atom(file, m.off, m.off + m.sz, 'udta');
+      const g = u && await atom(file, u.off, u.off + u.sz, 'GPMF');
+      if (!g) { $('status').textContent = 'No GPMF metadata found in this file.'; return; }
+      const trackInfo = await getTrackInfo(file, m);
+      const buf = await file.slice(g.off, g.off + g.sz).arrayBuffer();
+      const tags = parse(new DataView(buf), 0, buf.byteLength);
+      renderMeta(tags, trackInfo);
+      $('status').textContent = `Loaded ${file.name}`;
+    }
+
+    function parse(v, s, e) {
+      const out = new Array();
+      for (let p = s; p + 8 <= e;) {
+        const fcc = String.fromCharCode(v.getUint8(p), v.getUint8(p + 1), v.getUint8(p + 2), v.getUint8(p + 3));
+        const tb = v.getUint8(p + 4), tc = String.fromCharCode(tb), sz = v.getUint8(p + 5), rep = v.getUint16(p + 6);
+        const bytes = sz * rep, pad = (bytes + 3) & ~3, d = p + 8;
+        if (d + bytes > e) break;
+        if (tb === 0) out.push(...parse(v, d, d + bytes));
+        else out.push({ fcc, val: decode(v, d, tc, sz, rep) });
+        p = d + pad;
+      }
+      return out;
+    }
+
+    function decode(v, o, t, sz, rep) {
+      const len = sz * rep, a = new Array();
+      if (t === 'c') {
+        let s = '';
+        for (let i = 0; i < len; i++) { const c = v.getUint8(o + i); if (c >= 32 && c <= 126) s += String.fromCharCode(c); }
+        return s.trim();
+      }
+      if (t === 'B') for (let i = 0; i < rep; i++) a.push(v.getUint8(o + i));
+      else if (t === 'b') for (let i = 0; i < rep; i++) a.push(v.getInt8(o + i));
+      else if (t === 'S') for (let i = 0; i < rep; i++) a.push(v.getUint16(o + i * 2));
+      else if (t === 's') for (let i = 0; i < rep; i++) a.push(v.getInt16(o + i * 2));
+      else if (t === 'L') for (let i = 0; i < rep; i++) a.push(v.getUint32(o + i * 4));
+      else if (t === 'l') for (let i = 0; i < rep; i++) a.push(v.getInt32(o + i * 4));
+      else if (t === 'f') for (let i = 0; i < rep; i++) a.push(Number(v.getFloat32(o + i * 4).toFixed(3)));
+      else if (t === 'F') return String.fromCharCode(v.getUint8(o), v.getUint8(o + 1), v.getUint8(o + 2), v.getUint8(o + 3));
+      else return `(raw ${len}B)`;
+      return a.length === 1 ? a.at(0) : a;
+    }
+    function renderMeta(tags, trackInfo) {
+      $('metaResults').classList.remove('hidden');
+      $('mapped').innerHTML = $('raw').innerHTML = '';
+      const map = {};
+      tags.forEach(t => {
+        if (map[t.fcc] === undefined) map[t.fcc] = t.val;
+        $('raw').innerHTML += `<tr><td><span class="badge">${t.fcc}</span></td><td>${Array.isArray(t.val) ? t.val.join(', ') : t.val}</td></tr>`;
+      });
+
+      const tok = new Array();
+      extractedBleObj = {};
+      const addRow = (n, f, v, qrTok, bleLabel) => {
+        if (qrTok) tok.push(qrTok);
+        const badge = qrTok ? `<span class="badge">${qrTok}</span> ` : '';
+        const bleTag = bleLabel ? `<span class="badge-ble">${bleLabel}</span>` : '';
+        $('mapped').innerHTML += `<tr><td><strong>${n}</strong></td><td><span class="badge">${f}</span></td><td>${v}</td><td>${badge}${bleTag}</td></tr>`;
+      };
+
+      if (map.CMOD === 13 && map.RATE !== undefined) {
+        const r = String(map.RATE);
+        const match = r.match(/_(\d+(?:\.\d+)?)SEC/);
+        const sec = match ? Number(match.at(1)) : 0;
+        const pTok = sec === 0.5 ? 'p2' : sec === 1 ? 'p1' : sec > 1 ? `p.${sec}` : '';
+        addRow('Time-Lapse Interval', 'RATE', r, `mT${pTok}`, 'BLE + QR');
+      } else if (map.CMOD !== undefined) {
+        const mTok = map.CMOD === 12 ? 'mV' : map.CMOD === 13 ? 'mT' : map.CMOD === 17 ? 'mP' : '';
+        addRow('Camera Mode', 'CMOD', map.CMOD === 12 ? 'Video' : map.CMOD, mTok, 'BLE + QR');
+      }
+
+      let resKey = 'r5';
+      if (map.PRJT === 'EACO') {
+        addRow('360 Resolution', 'PRJT', '5.6K 360 (EACO)', 'r5', 'QR');
+      } else if (trackInfo.res && trackInfo.res.length >= 2) {
+        const w = Number(trackInfo.res.at(0)), h = Number(trackInfo.res.at(1));
+        resKey = h >= 2700 ? 'r5' : h >= 1440 ? 'r14' : h >= 1080 ? 'r10' : '';
+        addRow('Resolution', 'tkhd', `${w}x${h}`, resKey, 'QR');
+      }
+
+      if (map.CMOD !== 13) {
+        const fps = map.VFPS !== undefined
+          ? (Array.isArray(map.VFPS) ? Math.round(map.VFPS.at(0) / (map.VFPS.at(1) || 1)) : map.VFPS)
+          : trackInfo.fps;
+        if (fps > 0) {
+          extractedBleObj.res = `${resKey}p${fps}`;
+          addRow('Frame Rate', map.VFPS !== undefined ? 'VFPS' : 'mdhd', `${fps} fps`, `p${fps}`, 'QR');
+        }
+      }
+
+      if (map.BITR !== undefined) {
+        let mb = Number(map.BITR);
+        if (mb > 1000000) mb = Math.round(mb / 1000000);
+        if (mb > 0) addRow('Bitrate', 'BITR', `${mb} Mbps`, `*BITR=${mb}`, 'QR');
+      }
+
+      if (map.PTCL !== undefined) {
+        const c = String(map.PTCL).toLowerCase();
+        extractedBleObj.color = c.includes('flat') ? 'flat' : 'gopro';
+        addRow('Color Profile', 'PTCL', map.PTCL, '', 'BLE');
+      }
+      if (map.PTWB !== undefined) {
+        const w = String(map.PTWB).toLowerCase();
+        extractedBleObj.wb = w.includes('auto') ? 'auto' : w.includes('native') ? 'native' : w;
+        addRow('White Balance', 'PTWB', map.PTWB, '', 'BLE');
+      }
+      if (map.PTSH !== undefined) {
+        const s = String(map.PTSH).toLowerCase();
+        extractedBleObj.sharp = s.includes('low') ? 'low' : s.includes('high') ? 'high' : 'med';
+        addRow('Sharpness', 'PTSH', map.PTSH, '', 'BLE');
+      }
+      if (map.PTEV !== undefined && !isNaN(Number(map.PTEV))) {
+        extractedBleObj.ev = String(Number(map.PTEV));
+        addRow('EV Comp', 'PTEV', map.PTEV, '', 'BLE');
+      }
+      if (map.PIMX !== undefined || map.PIMN !== undefined) {
+        extractedBleObj.isoMin = String(map.PIMN || 100);
+        extractedBleObj.isoMax = String(map.PIMX || 1600);
+        addRow('ISO Range', 'PIMN/X', `${extractedBleObj.isoMin}–${extractedBleObj.isoMax}`, '', 'BLE');
+      }
+
+      $('metaNoteBox').textContent = formatBleSummary(extractedBleObj);
+      $('cmdMeta').value = tok.join('');
+      renderQR('qrMeta', $('cmdMeta').value);
+    }
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
