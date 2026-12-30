@@ -9,7 +9,7 @@
     body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); max-width: 1040px; margin: 0 auto; padding: 16px; }
     nav { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .tab-btn { background: #0b1120; color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .tab-btn { background: #0b1120; color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.15s; }
     .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
     .ble-btn { background: #1d4ed8; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
     .ble-btn.connected { background: #059669; }
@@ -50,6 +50,58 @@
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .lightbox { position: fixed; inset: 0; background: #ffffff; z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #0f172a; padding: 20px; text-align: center; }
     .lightbox canvas { width: 320px; height: 320px; image-rendering: pixelated; }
+
+    .hw-console { background-color: #d8dfe6; background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0px, rgba(255,255,255,0.22) 1px, transparent 1px, transparent 3px), repeating-linear-gradient(90deg, rgba(15,23,42,0.06) 0px, rgba(15,23,42,0.06) 1px, transparent 1px, transparent 4px), linear-gradient(180deg, #eef2f6 0%, #cfd7df 52%, #b8c2cc 100%); border: 2px solid #94a3b8; border-radius: 16px; padding: 20px; color: #1e293b; box-shadow: inset 0 2px 4px rgba(255,255,255,0.9), inset 0 -3px 6px rgba(15,23,42,0.25), 0 12px 28px rgba(0,0,0,0.45); }
+    .hw-section { background: rgba(255,255,255,0.42); border: 1px solid rgba(100,116,139,0.35); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.75); }
+    .hw-section:last-child { margin-bottom: 0; }
+    .hw-label { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #334155; text-shadow: 0 1px 0 rgba(255,255,255,0.8); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .shutter-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .shutter-btns { display: flex; align-items: center; gap: 22px; }
+    .shutter-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .shutter-wrap span { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.05em; color: #334155; text-shadow: 0 1px 0 rgba(255,255,255,0.8); }
+    .hw-round-btn { width: 78px; height: 78px; border-radius: 50%; padding: 7px; border: 2px solid #64748b; background: linear-gradient(145deg, #f8fafc 0%, #94a3b8 55%, #e2e8f0 100%); box-shadow: 0 6px 14px rgba(15,23,42,0.35), inset 0 2px 3px rgba(255,255,255,0.95); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.1s, box-shadow 0.15s; }
+    .hw-round-btn:active { transform: scale(0.95); }
+    .hw-round-btn:disabled { opacity: 0.6; cursor: wait; }
+    .rec-core { width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ef4444 0%, #b91c1c 68%, #7f1d1d 100%); border: 2px solid #7f1d1d; box-shadow: inset 0 2px 4px rgba(255,255,255,0.35), inset 0 -3px 5px rgba(0,0,0,0.4); }
+    .hw-round-btn.recording { box-shadow: 0 0 20px rgba(239,68,68,0.85), 0 6px 14px rgba(15,23,42,0.35), inset 0 2px 3px #fff; border-color: #dc2626; }
+    .hw-round-btn.recording .rec-core { background: radial-gradient(circle at 35% 30%, #ff6b6b 0%, #ef4444 65%, #b91c1c 100%); animation: recPulse 1.2s infinite alternate; }
+    @keyframes recPulse { from { transform: scale(0.96); } to { transform: scale(1.02); } }
+    .stop-core { width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff 0%, #cbd5e1 75%, #94a3b8 100%); border: 1px solid #94a3b8; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 2px 4px rgba(255,255,255,0.9); }
+    .stop-square { width: 22px; height: 22px; border-radius: 4px; background: #334155; box-shadow: inset 0 1px 2px rgba(0,0,0,0.5); }
+    .hw-status-panel { flex: 1; min-width: 220px; background: #0f172a; color: #e2e8f0; border: 2px solid #64748b; border-radius: 10px; padding: 10px 14px; box-shadow: inset 0 2px 6px rgba(0,0,0,0.65); }
+    .hw-status-title { font-size: 0.72rem; color: #94a3b8; text-transform: uppercase; font-weight: 700; }
+    .hw-status-msg { font-size: 0.86rem; color: #38bdf8; font-weight: 600; margin-top: 3px; min-height: 20px; }
+    .hw-qr-fallback { margin-top: 6px; padding-top: 6px; border-top: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.75rem; color: #fbbf24; }
+    .hw-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hw-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .hw-grid-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    @media (max-width: 600px) { .hw-grid-4 { grid-template-columns: 1fr 1fr; } .hw-grid-2 { grid-template-columns: 1fr; } }
+    .chrome-pill { position: relative; border-radius: 14px; padding: 11px 14px; font-family: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; color: #cbd5e1; background: linear-gradient(180deg, #334155 0%, #1e293b 52%, #0f172a 100%); border: 2px solid #94a3b8; box-shadow: 0 3px 6px rgba(15,23,42,0.28), inset 0 1px 1px rgba(255,255,255,0.45), inset 0 -2px 3px rgba(0,0,0,0.6); text-shadow: 0 1px 2px rgba(0,0,0,0.75); transition: all 0.15s ease; overflow: hidden; }
+    .chrome-pill::before { content: ""; position: absolute; top: 2px; left: 5px; right: 5px; height: 44%; border-radius: 10px 10px 6px 6px; background: linear-gradient(180deg, rgba(255,255,255,0.48) 0%, rgba(255,255,255,0.06) 100%); pointer-events: none; }
+    .chrome-pill:hover { filter: brightness(1.08); }
+    .chrome-pill:active { transform: translateY(1px); }
+    .chrome-pill:disabled { opacity: 0.55; cursor: wait; }
+    .chrome-pill.active { color: #ffffff; border-color: #ffffff; transform: translateY(-1px); }
+    .chrome-pill[data-color="blue"].active { background: linear-gradient(180deg, #38bdf8 0%, #0284c7 52%, #0369a1 100%); box-shadow: 0 0 14px rgba(2,132,199,0.75), 0 4px 8px rgba(15,23,42,0.35), inset 0 1px 2px #fff; }
+    .chrome-pill[data-color="indigo"].active { background: linear-gradient(180deg, #818cf8 0%, #4f46e5 52%, #3730a3 100%); box-shadow: 0 0 14px rgba(79,70,229,0.75), 0 4px 8px rgba(15,23,42,0.35), inset 0 1px 2px #fff; }
+    .chrome-pill[data-color="teal"].active { background: linear-gradient(180deg, #2dd4bf 0%, #0d9488 52%, #115e59 100%); box-shadow: 0 0 14px rgba(13,148,136,0.75), 0 4px 8px rgba(15,23,42,0.35), inset 0 1px 2px #fff; }
+    .chrome-pill[data-color="cyan"].active { background: linear-gradient(180deg, #22d3ee 0%, #0891b2 52%, #155e75 100%); box-shadow: 0 0 14px rgba(8,145,178,0.75), 0 4px 8px rgba(15,23,42,0.35), inset 0 1px 2px #fff; }
+    .chrome-pill[data-color="sky"].active { background: linear-gradient(180deg, #38bdf8 0%, #009fdf 52%, #075985 100%); box-shadow: 0 0 14px rgba(0,159,223,0.75), 0 4px 8px rgba(15,23,42,0.35), inset 0 1px 2px #fff; }
+    .chrome-pill[data-color="amber"].active { background: linear-gradient(180deg, #fbbf24 0%, #d97706 52%, #92400e 100%); box-shadow: 0 0 14px rgba(217,119,6,0.75), 0 4px 8px rgba(15,23,42,0.35), inset 0 1px 2px #fff; }
+    .chrome-pill[data-color="magenta"].active { background: linear-gradient(180deg, #f472b6 0%, #db2777 52%, #9d174d 100%); box-shadow: 0 0 14px rgba(219,39,119,0.75), 0 4px 8px rgba(15,23,42,0.35), inset 0 1px 2px #fff; }
+    .chrome-pill[data-color="purple"].active { background: linear-gradient(180deg, #c084fc 0%, #9333ea 52%, #6b21a8 100%); box-shadow: 0 0 14px rgba(147,51,234,0.75), 0 4px 8px rgba(15,23,42,0.35), inset 0 1px 2px #fff; }
+    .chrome-pill[data-color="emerald"].active { background: linear-gradient(180deg, #34d399 0%, #059669 52%, #065f46 100%); box-shadow: 0 0 14px rgba(5,150,105,0.75), 0 4px 8px rgba(15,23,42,0.35), inset 0 1px 2px #fff; }
+    .chrome-pill[data-color="slate"].active { background: linear-gradient(180deg, #94a3b8 0%, #475569 52%, #1e293b 100%); box-shadow: 0 0 14px rgba(100,116,139,0.75), 0 4px 8px rgba(15,23,42,0.35), inset 0 1px 2px #fff; }
+    .chrome-pill.sm-pill { padding: 8px 14px; font-size: 0.8rem; border-radius: 999px; }
+    .moulded-slider-row { margin-bottom: 14px; }
+    .moulded-slider-row:last-child { margin-bottom: 0; }
+    .slider-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.82rem; font-weight: 700; color: #1e293b; }
+    .slider-val-badge { background: #1e293b; color: #38bdf8; padding: 2px 10px; border-radius: 999px; font-family: monospace; font-size: 0.82rem; border: 1px solid #64748b; }
+    .moulded-track-shell { background: linear-gradient(180deg, #cbd5e1 0%, #f1f5f9 100%); border: 1px solid #94a3b8; border-radius: 999px; padding: 4px 6px; box-shadow: inset 0 2px 4px rgba(15,23,42,0.22), 0 1px 0 rgba(255,255,255,0.85); }
+    input[type="range"].moulded-range { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; border-radius: 999px; background: #cbd5e1; outline: none; cursor: pointer; margin: 0; display: block; box-shadow: inset 0 2px 4px rgba(0,0,0,0.25); }
+    input[type="range"].moulded-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e2e8f0 65%, #94a3b8 100%); border: 1px solid #64748b; box-shadow: 0 2px 5px rgba(0,0,0,0.35), inset 0 1px 2px #fff; cursor: pointer; }
+    input[type="range"].moulded-range::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e2e8f0 65%, #94a3b8 100%); border: 1px solid #64748b; box-shadow: 0 2px 5px rgba(0,0,0,0.35), inset 0 1px 2px #fff; cursor: pointer; }
+    .slider-ticks { display: flex; justify-content: space-between; font-size: 0.68rem; font-weight: 700; color: #475569; margin-top: 4px; padding: 0 6px; }
   </style>
 </head>
 <body>
@@ -60,12 +112,103 @@
     </div>
     <div class="tabs">
       <button class="ble-btn" id="bleConnectBtn" type="button">🔵 Connect Bluetooth</button>
-      <button class="tab-btn active" id="tabPresets" type="button">1. Preset Manager</button>
-      <button class="tab-btn" id="tabMeta" type="button">2. Metadata Extractor</button>
+      <button class="tab-btn active" id="tabQuick" type="button">1. Quick Control</button>
+      <button class="tab-btn" id="tabPresets" type="button">2. Preset Manager</button>
+      <button class="tab-btn" id="tabMeta" type="button">3. Metadata Extractor</button>
     </div>
   </nav>
+  <div id="pageQuick">
+    <div class="hw-console">
+      <div class="hw-section">
+        <div class="hw-label"><span>Shutter Control</span><span>Direct BLE Command</span></div>
+        <div class="shutter-row">
+          <div class="shutter-btns">
+            <div class="shutter-wrap">
+              <button class="hw-round-btn" id="qcRecBtn" type="button" title="Start Recording"><div class="rec-core"></div></button>
+              <span>REC</span>
+            </div>
+            <div class="shutter-wrap">
+              <button class="hw-round-btn stopped" id="qcStopBtn" type="button" title="Stop Recording"><div class="stop-core"><div class="stop-square"></div></div></button>
+              <span>STOP</span>
+            </div>
+          </div>
+          <div class="hw-status-panel">
+            <div class="hw-status-title">Camera BLE Telemetry</div>
+            <div class="hw-status-msg" id="qcStatusMsg">Connect Bluetooth to control your GoPro MAX</div>
+            <div class="hw-qr-fallback hidden" id="qcQrFallback">
+              <span id="qcQrFallbackText">Firmware ignored BLE lens flip — use Labs QR:</span>
+              <button class="btn btn-sm" id="qcQrFallbackBtn" type="button" style="width:auto;margin:0;padding:4px 10px;">Show QR</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="hw-section">
+        <div class="hw-label"><span>Lens &amp; Orientation</span><span>Auto-switches base mode if required</span></div>
+        <div class="hw-grid-2" style="margin-bottom:10px;">
+          <button class="chrome-pill active" id="btnLens360" data-color="blue" type="button">🌐 360° Spherical</button>
+          <button class="chrome-pill" id="btnLensHero" data-color="indigo" type="button">📷 Single Lens (HERO)</button>
+        </div>
+        <div class="hw-grid-2">
+          <button class="chrome-pill" id="btnHeroFront" data-color="teal" type="button">🤳 HERO: Front (Screen)</button>
+          <button class="chrome-pill" id="btnHeroBack" data-color="cyan" type="button">🏔️ HERO: Back (World)</button>
+        </div>
+      </div>
 
-  <div id="pagePresets" class="grid">
+      <div class="hw-section">
+        <div class="hw-label"><span>Capture Mode</span><span>One-Tap BLE Sequence</span></div>
+        <div class="hw-grid-4">
+          <button class="chrome-pill active" id="btnModeVideo" data-color="sky" type="button">🎥 Video</button>
+          <button class="chrome-pill" id="btnModePhoto" data-color="amber" type="button">📸 Photo</button>
+          <button class="chrome-pill" id="btnModeLapse" data-color="magenta" type="button">⏱ TimeLapse</button>
+          <button class="chrome-pill" id="btnModeWarp" data-color="purple" type="button">⚡ TimeWarp</button>
+        </div>
+        <div id="qcWarpBox" class="hidden" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(100,116,139,0.3);">
+          <div class="hw-label"><span>TimeWarp Speed</span><span>BLE Setting</span></div>
+          <div class="hw-grid-pills" id="qcWarpPills"></div>
+        </div>
+        <div id="qcLapseBox" class="hidden" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(100,116,139,0.3);">
+          <div class="hw-label"><span>TimeLapse Interval</span><span>BLE Setting</span></div>
+          <div class="hw-grid-pills" id="qcLapsePills"></div>
+        </div>
+      </div>
+      <div class="hw-section">
+        <div class="hw-label"><span>Color Profile</span><span>BLE Setting</span></div>
+        <div class="hw-grid-2">
+          <button class="chrome-pill active" id="btnColorGopro" data-color="emerald" type="button">🎨 GoPro Color</button>
+          <button class="chrome-pill" id="btnColorFlat" data-color="slate" type="button">🎞️ Flat Color</button>
+        </div>
+      </div>
+      <div class="hw-section">
+        <div class="hw-label"><span>Live Protune Settings</span><span>Sends via BLE on release</span></div>
+        <div class="moulded-slider-row">
+          <div class="slider-head"><span>EV Compensation</span><span class="slider-val-badge" id="valEv">0.0</span></div>
+          <div class="moulded-track-shell"><input type="range" class="moulded-range" id="sldEv" min="0" max="6" step="1" value="4" /></div>
+          <div class="slider-ticks"><span>-2.0</span><span>-1.5</span><span>-1.0</span><span>-0.5</span><span>0.0</span><span>+0.5</span><span>+1.0</span></div>
+        </div>
+        <div class="moulded-slider-row">
+          <div class="slider-head"><span>White Balance</span><span class="slider-val-badge" id="valWb">Auto</span></div>
+          <div class="moulded-track-shell"><input type="range" class="moulded-range" id="sldWb" min="0" max="5" step="1" value="0" /></div>
+          <div class="slider-ticks"><span>Auto</span><span>3000K</span><span>4000K</span><span>5500K</span><span>6500K</span><span>Native</span></div>
+        </div>
+        <div class="moulded-slider-row">
+          <div class="slider-head"><span>ISO Min</span><span class="slider-val-badge" id="valIsoMin">100</span></div>
+          <div class="moulded-track-shell"><input type="range" class="moulded-range" id="sldIsoMin" min="0" max="3" step="1" value="0" /></div>
+          <div class="slider-ticks"><span>100</span><span>200</span><span>400</span><span>800</span></div>
+        </div>
+        <div class="moulded-slider-row">
+          <div class="slider-head"><span>ISO Max</span><span class="slider-val-badge" id="valIsoMax">1600</span></div>
+          <div class="moulded-track-shell"><input type="range" class="moulded-range" id="sldIsoMax" min="0" max="4" step="1" value="3" /></div>
+          <div class="slider-ticks"><span>100 (Lock)</span><span>400</span><span>800</span><span>1600</span><span>3200</span></div>
+        </div>
+        <div class="moulded-slider-row">
+          <div class="slider-head"><span>Sharpness</span><span class="slider-val-badge" id="valSharp">Medium</span></div>
+          <div class="moulded-track-shell"><input type="range" class="moulded-range" id="sldSharp" min="0" max="2" step="1" value="1" /></div>
+          <div class="slider-ticks"><span>Low</span><span>Medium</span><span>High</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+<div id="pagePresets" class="grid hidden">
     <div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
@@ -909,6 +1052,20 @@
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
-  </script>
+const setPill = (ids, on) => ids.forEach(id => $(id).classList.toggle('active', id === on));
+['tabQuick','tabPresets','tabMeta'].forEach((t, i) => $(t).onclick = () => ['pageQuick','pagePresets','pageMeta'].forEach((p, j) => { $(p).classList.toggle('hidden', i !== j); $(['tabQuick','tabPresets','tabMeta'][j]).classList.toggle('active', i === j); }));
+$('qcRecBtn').onclick = () => { $('bleRecBtn').click(); $('qcRecBtn').classList.add('recording'); };
+$('qcStopBtn').onclick = () => { $('bleStopBtn').click(); $('qcRecBtn').classList.remove('recording'); };
+$('btnLens360').onclick = () => { setPill(['btnLens360','btnLensHero'], 'btnLens360'); loadPresetById(camPresetIds.mV); };
+$('btnLensHero').onclick = () => { setPill(['btnLens360','btnLensHero'], 'btnLensHero'); loadPresetById(camPresetIds.hero || camPresetIds.mV); };
+$('btnHeroFront').onclick = async () => { setPill(['btnLens360','btnLensHero'], 'btnLensHero'); setPill(['btnHeroFront','btnHeroBack'], 'btnHeroFront'); await loadPresetById(camPresetIds.hero || camPresetIds.mV); await new Promise(r => setTimeout(r, 250)); await writeBleSetting(138, 1); $('qcStatusMsg').textContent = 'Active: HERO Front Lens'; };
+$('btnHeroBack').onclick = async () => { setPill(['btnLens360','btnLensHero'], 'btnLensHero'); setPill(['btnHeroFront','btnHeroBack'], 'btnHeroBack'); await loadPresetById(camPresetIds.hero || camPresetIds.mV); await new Promise(r => setTimeout(r, 250)); await writeBleSetting(138, 0); $('qcStatusMsg').textContent = 'Active: HERO Back Lens'; };
+[['btnModeVideo','mV','Video'],['btnModePhoto','mP','Photo'],['btnModeLapse','mT','TimeLapse'],['btnModeWarp','mTW','TimeWarp']].forEach(([id, k, lbl]) => $(id).onclick = async () => { setPill(['btnModeVideo','btnModePhoto','btnModeLapse','btnModeWarp'], id); $('qcWarpBox').classList.toggle('hidden', k !== 'mTW'); $('qcLapseBox').classList.toggle('hidden', k !== 'mT'); await loadPresetById(camPresetIds[k]); $('qcStatusMsg').textContent = `Active: ${lbl}`; });
+$('btnColorGopro').onclick = () => { setPill(['btnColorGopro','btnColorFlat'], 'btnColorGopro'); writeBleSetting(116, 0); $('qcStatusMsg').textContent = 'Color: GoPro Color'; };
+$('btnColorFlat').onclick = () => { setPill(['btnColorGopro','btnColorFlat'], 'btnColorFlat'); writeBleSetting(116, 1); $('qcStatusMsg').textContent = 'Color: Flat'; };
+const QC_S = { sldEv:[118,'valEv',['-2.0','-1.5','-1.0','-0.5','0','0.5','1.0'],BLE_MAP.ev], sldWb:[115,'valWb',['auto','3000k','4000k','5500k','6500k','native'],BLE_MAP.wb], sldIsoMin:[102,'valIsoMin',['100','200','400','800'],BLE_MAP.isoMin], sldIsoMax:[13,'valIsoMax',['100','400','800','1600','3200'],BLE_MAP.isoMax], sldSharp:[117,'valSharp',['low','med','high'],BLE_MAP.sharp] };
+Object.entries(QC_S).forEach(([id,[sid,bid,lbls,map]]) => { const el=$(id); el.oninput=()=>{ $(bid).textContent=lbls[el.value]; el.style.background=`linear-gradient(90deg,#3b82f6 ${(el.value/el.max)*100}%,#cbd5e1 0%)`; }; el.oninput(); el.onchange=()=>{ writeBleSetting(sid,map[lbls[el.value]]); $('qcStatusMsg').textContent=`Updated ${bid.replace('val','')}: ${lbls[el.value]}`; }; });
+[['qcWarpPills',[['Auto',0],['2x',7],['5x',1],['10x',2],['15x',3],['30x',4]],111,'purple'],['qcLapsePills',[['0.5s',0],['1s',1],['2s',2],['5s',3],['10s',4],['30s',5],['60s',6]],30,'magenta']].forEach(([box,list,sid,col])=>list.forEach(([l,v])=>{ const b=Object.assign(document.createElement('button'),{type:'button',className:'chrome-pill sm-pill',textContent:l}); b.dataset.color=col; b.onclick=()=>{ $(box).querySelectorAll('button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); writeBleSetting(sid,v); $('qcStatusMsg').textContent=`Set ${l} via BLE`; }; $(box).appendChild(b); }));
+</script>
 </body>
 </html>
