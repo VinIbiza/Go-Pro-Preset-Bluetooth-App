@@ -1056,10 +1056,30 @@ const setPill = (ids, on) => ids.forEach(id => $(id).classList.toggle('active', 
 ['tabQuick','tabPresets','tabMeta'].forEach((t, i) => $(t).onclick = () => ['pageQuick','pagePresets','pageMeta'].forEach((p, j) => { $(p).classList.toggle('hidden', i !== j); $(['tabQuick','tabPresets','tabMeta'][j]).classList.toggle('active', i === j); }));
 $('qcRecBtn').onclick = () => { $('bleRecBtn').click(); $('qcRecBtn').classList.add('recording'); };
 $('qcStopBtn').onclick = () => { $('bleStopBtn').click(); $('qcRecBtn').classList.remove('recording'); };
-$('btnLens360').onclick = () => { setPill(['btnLens360','btnLensHero'], 'btnLens360'); loadPresetById(camPresetIds.mV); };
-$('btnLensHero').onclick = () => { setPill(['btnLens360','btnLensHero'], 'btnLensHero'); loadPresetById(camPresetIds.hero || camPresetIds.mV); };
-$('btnHeroFront').onclick = async () => { setPill(['btnLens360','btnLensHero'], 'btnLensHero'); setPill(['btnHeroFront','btnHeroBack'], 'btnHeroFront'); await loadPresetById(camPresetIds.hero || camPresetIds.mV); await new Promise(r => setTimeout(r, 250)); await writeBleSetting(138, 1); $('qcStatusMsg').textContent = 'Active: HERO Front Lens'; };
-$('btnHeroBack').onclick = async () => { setPill(['btnLens360','btnLensHero'], 'btnLensHero'); setPill(['btnHeroFront','btnHeroBack'], 'btnHeroBack'); await loadPresetById(camPresetIds.hero || camPresetIds.mV); await new Promise(r => setTimeout(r, 250)); await writeBleSetting(138, 0); $('qcStatusMsg').textContent = 'Active: HERO Back Lens'; };
+async function setMaxLens(isHero, dir = '') {
+  if (!bleSetChar) return ($('qcStatusMsg').textContent = 'Connect Bluetooth first');
+  setPill(['btnLens360', 'btnLensHero'], isHero ? 'btnLensHero' : 'btnLens360');
+  setPill(['btnHeroFront', 'btnHeroBack'], dir ? (dir === 'front' ? 'btnHeroFront' : 'btnHeroBack') : '');
+  $('qcStatusMsg').textContent = isHero ? 'Switching to Single Lens (HERO)...' : 'Switching to 360° Spherical...';
+  if (isHero && camPresetIds.hero) {
+    await loadPresetById(camPresetIds.hero);
+  } else {
+    if (camPresetIds.mV) await loadPresetById(camPresetIds.mV);
+    await writeBleSetting(136, isHero ? 1 : 0);
+  }
+  if (isHero && dir) {
+    await new Promise(r => setTimeout(r, 250));
+    await writeBleSetting(138, dir === 'front' ? 1 : 0);
+  }
+  $('qcStatusMsg').textContent = isHero
+    ? `Active: HERO ${dir ? (dir === 'front' ? 'Front' : 'Back') : 'Single Lens'}`
+    : 'Active: 360° Spherical';
+}
+$('btnLens360').onclick = () => setMaxLens(false);
+$('btnLensHero').onclick = () => setMaxLens(true);
+$('btnHeroFront').onclick = () => setMaxLens(true, 'front');
+$('btnHeroBack').onclick = () => setMaxLens(true, 'back');
+
 [['btnModeVideo','mV','Video'],['btnModePhoto','mP','Photo'],['btnModeLapse','mT','TimeLapse'],['btnModeWarp','mTW','TimeWarp']].forEach(([id, k, lbl]) => $(id).onclick = async () => { setPill(['btnModeVideo','btnModePhoto','btnModeLapse','btnModeWarp'], id); $('qcWarpBox').classList.toggle('hidden', k !== 'mTW'); $('qcLapseBox').classList.toggle('hidden', k !== 'mT'); await loadPresetById(camPresetIds[k]); $('qcStatusMsg').textContent = `Active: ${lbl}`; });
 $('btnColorGopro').onclick = () => { setPill(['btnColorGopro','btnColorFlat'], 'btnColorGopro'); writeBleSetting(116, 0); $('qcStatusMsg').textContent = 'Color: GoPro Color'; };
 $('btnColorFlat').onclick = () => { setPill(['btnColorGopro','btnColorFlat'], 'btnColorFlat'); writeBleSetting(116, 1); $('qcStatusMsg').textContent = 'Color: Flat'; };
