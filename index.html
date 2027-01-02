@@ -297,7 +297,8 @@ const WB_OPTIONS = Array.of(
   { label: '3200K', ble: 10, qr: 'w32' }, { label: '4000K', ble: 1, qr: 'w40' },
   { label: 'Native', ble: 4, qr: 'wN' }, { label: 'Auto', ble: 0, qr: 'wA' },
   { label: '4500K', ble: 11, qr: 'w45' }, { label: '5000K', ble: 12, qr: 'w50' },
-  { label: '5500K', ble: 2, qr: 'w55' }, { label: '6000K', ble: 13, qr: 'w60' }
+    { label: '5500K', ble: 2, qr: 'w55' }, { label: '6000K', ble: 3, qr: 'w60' }
+
 );
 
 const ISO_OPTIONS = Array.of(
@@ -478,6 +479,15 @@ wbSlider.addEventListener('change', () => sendBleSetting(115, WB_OPTIONS[wbSlide
 const isoMinSlider = document.getElementById('isoMinSlider');
 const isoMaxSlider = document.getElementById('isoMaxSlider');
 
+async function applyIsoBle() {
+  const minBle = ISO_OPTIONS[isoMinSlider.value].ble;
+  const maxBle = ISO_OPTIONS[isoMaxSlider.value].ble;
+  await sendBleSetting(13, maxBle);
+  await sendBleSetting(102, minBle);
+  await sendBleSetting(24, maxBle);
+  await sendBleSetting(75, minBle);
+}
+
 isoMinSlider.addEventListener('input', () => {
   if (parseInt(isoMinSlider.value) > parseInt(isoMaxSlider.value)) {
     isoMaxSlider.value = isoMinSlider.value;
@@ -485,10 +495,7 @@ isoMinSlider.addEventListener('input', () => {
   }
   document.getElementById('isoMinLabel').textContent = ISO_OPTIONS[isoMinSlider.value].label;
 });
-isoMinSlider.addEventListener('change', async () => {
-  await sendBleSetting(102, ISO_OPTIONS[isoMinSlider.value].ble);
-  await sendBleSetting(13, ISO_OPTIONS[isoMaxSlider.value].ble);
-});
+isoMinSlider.addEventListener('change', applyIsoBle);
 
 isoMaxSlider.addEventListener('input', () => {
   if (parseInt(isoMaxSlider.value) < parseInt(isoMinSlider.value)) {
@@ -497,10 +504,8 @@ isoMaxSlider.addEventListener('input', () => {
   }
   document.getElementById('isoMaxLabel').textContent = ISO_OPTIONS[isoMaxSlider.value].label;
 });
-isoMaxSlider.addEventListener('change', async () => {
-  await sendBleSetting(13, ISO_OPTIONS[isoMaxSlider.value].ble);
-  await sendBleSetting(102, ISO_OPTIONS[isoMinSlider.value].ble);
-});
+isoMaxSlider.addEventListener('change', applyIsoBle);
+
 
 const sharpSlider = document.getElementById('sharpSlider');
 sharpSlider.addEventListener('input', () => document.getElementById('sharpLabel').textContent = SHARP_OPTIONS[sharpSlider.value].label);
